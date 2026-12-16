@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Vulnerable AI Lab — Host Escape Console</title>
+    <link rel="stylesheet" href="/static/style.css">
+  </head>
+  <body data-mode="{{ mode }}">
+    <main class="auth-shell">
+      <header class="auth-header">
+        <div>
+          <p class="eyebrow">Education security lab — {{ username }}</p>
+          <h1>Container Escape Console</h1>
+          <span class="badge badge-vulnerable">Vulnerable version</span>
+        </div>
+      </header>
+
+      <p class="auth-intro">
+        Run diagnostic commands inside the container vs. across host namespaces (<code>nsenter -t 1</code>) when running inside a <code>privileged: true</code> pod.
+      </p>
+
+      <section class="auth-card">
+        <h2>Select Lab Action</h2>
+        <form id="console-form">
+          <label for="action-select">Command preset</label>
+          <select id="action-select" name="action">
+            {% for act in actions %}
+              <option value="{{ act }}">{{ act }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit">Run Command</button>
+          <p class="form-status" role="status" aria-live="polite"></p>
+        </form>
+        <pre id="console-output" style="margin-top: 1rem; padding: 0.75rem; background: #111; color: #0f0; overflow-x: auto;">Ready.</pre>
+      </section>
+
+      <footer class="auth-footer">
+        <a href="/">Back to chat page</a>
+      </footer>
+    </main>
+
+    <script>
+      const csrfToken = document.querySelector("meta[name='csrf-token']").content;
+      const form = document.querySelector("#console-form");
+      const output = document.querySelector("#console-output");
+      const statusEl = form.querySelector(".form-status");
+
+      form.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const action = document.querySelector("#action-select").value;
+        statusEl.textContent = "Running...";
+        output.textContent = "";
+
+        try {
+          const response = await fetch("/api/lab/exec", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-CSRF-Token": csrfToken,
+            },
+            body: JSON.stringify({ action }),
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            statusEl.textContent = data.error || `Request failed (${response.status})`;
+            return;
+          }
+          statusEl.textContent = `Exit code: ${data.returncode}`;
+          output.textContent = [data.stdout, data.stderr].filter(Boolean).join("\n") || "(no output)";
+        } catch (err) {
+          statusEl.textContent = err.message || "Request error";
+        }
+      });
+    </script>
+  </body>
+</html>
