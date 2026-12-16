@@ -1,0 +1,11 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - namespaces.yaml
+  - deployment.yaml
+  - service.yaml
+  - secure-deployment.yaml
+  - secure-service.yaml
+  - network-policy.yaml
+  - ollama.yaml

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ mode|capitalize }} AI Lab — Account</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body data-mode="{{ mode }}">
+    <main class="auth-shell">
+      <header class="auth-header">
+        <div>
+          <p class="eyebrow">Education security lab</p>
+          <h1>{{ mode|capitalize }} AI account</h1>
+          <span class="badge badge-{{ mode }}">{{ mode|capitalize }} version</span>
+        </div>
+        {% if username %}
+          <div class="signed-in">
+            <span>Signed in as <strong>{{ username }}</strong></span>
+            <form action="{{ url_for('auth.logout') }}" method="post">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+              <button class="secondary-button" type="submit">Log out</button>
+            </form>
+          </div>
+        {% endif %}
+      </header>
+
+      <p class="auth-intro">
+        {% if mode == "vulnerable" %}
+          Use a username and password. Passwords are stored with Argon2id.
+        {% else %}
+          Use a username and Windows Hello. Passwords are not used in secure mode.
+        {% endif %}
+      </p>
+
+      <div class="auth-grid">
+        <section class="auth-card">
+          <h2>Sign up</h2>
+          <form id="signup-form">
+            <label for="signup-username">Username</label>
+            <input id="signup-username" name="username" autocomplete="username" minlength="3" maxlength="32" required>
+            {% if mode == "vulnerable" %}
+              <label for="signup-password">Password</label>
+              <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+              <button type="submit">Create account</button>
+            {% else %}
+              <p>Windows Hello will create a passkey on this device.</p>
+              <button type="submit">Set up Windows Hello</button>
+            {% endif %}
+            <p class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="auth-card">
+          <h2>Log in</h2>
+          <form id="login-form">
+            <label for="login-username">Username</label>
+            <input id="login-username" name="username" autocomplete="username" minlength="3" maxlength="32" required>
+            {% if mode == "vulnerable" %}
+              <label for="login-password">Password</label>
+              <input id="login-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+              <button type="submit">Log in</button>
+            {% else %}
+              <p>Verify your identity with Windows Hello.</p>
+              <button type="submit">Continue with Windows Hello</button>
+            {% endif %}
+            <p class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="auth-card">
+          <h2>{% if mode == "vulnerable" %}Reset password{% else %}Recover Windows Hello{% endif %}</h2>
+          <form id="recovery-form">
+            <label for="recovery-username">Username</label>
+            <input id="recovery-username" name="username" autocomplete="username" minlength="3" maxlength="32" required>
+            <label for="recovery-code">One-time recovery code</label>
+            <input id="recovery-code" name="recovery_code" autocomplete="off" maxlength="256" required>
+            {% if mode == "vulnerable" %}
+              <label for="recovery-password">New password</label>
+              <input id="recovery-password" name="new_password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+              <button type="submit">Reset password</button>
+            {% else %}
+              <p>Windows Hello will register a replacement passkey and invalidate existing passkeys.</p>
+              <button type="submit">Recover with Windows Hello</button>
+            {% endif %}
+            <p class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+
+        <section class="auth-card danger-card" id="delete-account">
+          <h2>Delete account</h2>
+          <form id="delete-form">
+            <label for="delete-username">Username</label>
+            <input id="delete-username" name="username" autocomplete="username" minlength="3" maxlength="32" required>
+            {% if mode == "vulnerable" %}
+              <label for="delete-password">Password</label>
+              <input id="delete-password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+            {% else %}
+              <p>Confirm deletion with the account's Windows Hello passkey.</p>
+            {% endif %}
+            <label class="confirm-row">
+              <input name="confirm_delete" type="checkbox" required>
+              I understand this permanently deletes the account.
+            </label>
+            <button class="danger-button" type="submit">
+              {% if mode == "vulnerable" %}Delete account{% else %}Verify with Windows Hello and delete{% endif %}
+            </button>
+            <p class="form-status" role="status" aria-live="polite"></p>
+          </form>
+        </section>
+      </div>
+
+      <footer class="auth-footer">
+        <a href="/">Open the chat page</a>
+        <p>Save your recovery code somewhere private. It is shown only once and cannot be retrieved later.</p>
+      </footer>
+    </main>
+    <script src="{{ url_for('static', filename='auth.js') }}" defer></script>
+  </body>
+</html>

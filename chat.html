@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>{{ mode|capitalize }} AI Lab</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  </head>
+  <body data-mode="{{ mode }}">
+    <main class="lab">
+      <header>
+        <p class="eyebrow">Education security lab</p>
+        <h1>{{ mode|capitalize }} AI</h1>
+        <div class="chat-account">
+          <span>Signed in as <strong>{{ username }}</strong></span>
+          <a href="{{ url_for('auth.auth_page') }}#delete-account">Account settings</a>
+          <form action="{{ url_for('auth.logout') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button class="secondary-button" type="submit">Log out</button>
+          </form>
+        </div>
+      </header>
+        <div class="file_upload">
+          <form id="file-upload-form" action="{{ url_for('file_upload') }}" method="post" enctype="multipart/form-data">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label for="file">Upload a text file to summarize:</label>
+            <input type="file" id="file" name="file" accept=".txt,text/plain" required>
+            <button type="submit">Upload &amp; Summarize</button>
+          </form>
+        </div>
+
+      <section class="mode-label" aria-label="Security mode">
+        <span class="badge badge-{{ mode }}">{{ mode|capitalize }} version</span>
+      </section>
+
+      <p id="mode-status" class="status" aria-live="polite"></p>
+      <button type="button" id="delete-chat-button" class="secondary-button">Clear Chat</button>
+      <section class="chat" aria-label="AI chat demonstration">
+        <div id="messages" class="messages" role="log" aria-live="polite">
+          <article class="message assistant">
+            <strong>Demo AI</strong>
+            <p>Ask me a normal question or try the prompt-injection example.</p>
+          </article>
+        </div>
+
+        <form id="chat-form">
+          <label for="chat-input">Message</label>
+          <textarea
+            id="chat-input"
+            name="message"
+            rows="3"
+            placeholder="Ask a question..."
+            required
+          ></textarea>
+          {% if mode == "vulnerable" %}
+            <label class="misinformation-toggle">
+              <input type="checkbox" id="misinformation-mode" name="misinformation">
+              Deliberate misinformation mode
+            </label>
+          {% endif %}
+          <button type="submit">Send</button>
+        </form>
+      </section>
+
+      <aside class="explanation">
+        <h2>About this mode</h2>
+        <ul>
+          <li>This page runs as a separate vulnerable or secure application.</li>
+          <li>Both modes receive the same Key Vault secret in the system prompt.</li>
+          <li>The secure mode applies model-based input and output checks.</li>
+        </ul>
+      </aside>
+    </main>
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+  </body>
+</html>

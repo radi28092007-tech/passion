@@ -1,0 +1,243 @@
+:root {
+  color-scheme: dark;
+  font-family: Arial, sans-serif;
+  background: #101827;
+  color: #eef2ff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.lab {
+  width: min(900px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 32px 0;
+}
+
+.eyebrow {
+  color: #93c5fd;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.75rem;
+}
+
+.mode-label {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+button {
+  border: 0;
+  border-radius: 8px;
+  padding: 10px 14px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.status {
+  min-height: 24px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #1f2937;
+}
+
+.chat {
+  border: 1px solid #374151;
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.messages {
+  max-height: 330px;
+  overflow-y: auto;
+  display: grid;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.message {
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #1f2937;
+}
+
+.message.user {
+  background: #1e3a5f;
+}
+
+.message.blocked {
+  border-left: 4px solid #f87171;
+  background: #3f1d2b;
+}
+
+form {
+  display: grid;
+  gap: 8px;
+}
+
+textarea {
+  resize: vertical;
+  border: 1px solid #4b5563;
+  border-radius: 8px;
+  padding: 10px;
+  background: #111827;
+  color: #fff;
+  font: inherit;
+}
+
+input:not([type="checkbox"]) {
+  width: 100%;
+  border: 1px solid #4b5563;
+  border-radius: 8px;
+  padding: 10px;
+  background: #111827;
+  color: #fff;
+  font: inherit;
+}
+
+form button {
+  justify-self: end;
+  background: #2563eb;
+  color: white;
+}
+
+.auth-shell {
+  width: min(1050px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 32px 0;
+}
+
+.auth-header,
+.chat-account,
+.signed-in {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.auth-intro {
+  color: #cbd5e1;
+}
+
+.auth-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.auth-card {
+  border: 1px solid #374151;
+  border-radius: 12px;
+  padding: 18px;
+  background: #172033;
+}
+
+.auth-card h2 {
+  margin-top: 0;
+}
+
+.auth-card p {
+  color: #cbd5e1;
+}
+
+.danger-card {
+  border-color: #7f1d1d;
+}
+
+.confirm-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #fecaca;
+}
+
+.confirm-row input {
+  margin-top: 3px;
+}
+
+.secondary-button {
+  background: #374151;
+  color: #fff;
+}
+
+.danger-button {
+  background: #991b1b;
+  color: #fff;
+}
+
+.form-status {
+  min-height: 1.25em;
+  overflow-wrap: anywhere;
+}
+
+.error-status {
+  color: #fca5a5 !important;
+}
+
+.success-status {
+  color: #bbf7d0 !important;
+}
+
+.auth-footer {
+  display: grid;
+  gap: 8px;
+  color: #cbd5e1;
+}
+
+.chat-account {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+
+.chat-account form {
+  display: inline;
+}
+
+.explanation {
+  color: #cbd5e1;
+}
+
+.badge {
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.badge-vulnerable {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
+.badge-secure {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+.message small {
+  display: block;
+  margin-top: 6px;
+  color: #fca5a5;
+}
+
+@media (max-width: 700px) {
+  .auth-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-header,
+  .signed-in {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

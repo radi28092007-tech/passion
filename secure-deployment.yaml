@@ -1,0 +1,132 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: lab-secure
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vulnerable-vs-secure
+  template:
+    metadata:
+      labels:
+        app: vulnerable-vs-secure
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: vulnerable-vs-secure:local-test
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+          env:
+            - name: APP_ENV
+              value: production
+            - name: LAB_MODE
+              value: secure
+            - name: FLASK_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: auth-runtime
+                  key: FLASK_SECRET_KEY
+            - name: MYSQL_HOST
+              valueFrom:
+                secretKeyRef:
+                  name: auth-runtime
+                  key: MYSQL_HOST
+            - name: MYSQL_PORT
+              valueFrom:
+                secretKeyRef:
+                  name: auth-runtime
+                  key: MYSQL_PORT
+            - name: MYSQL_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: auth-runtime
+                  key: MYSQL_DATABASE
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: auth-runtime
+                  key: MYSQL_USER
+            - name: MYSQL_PASSWORD_SECRET_NAME
+              value: database-password
+            - name: WEBAUTHN_RP_ID
+              valueFrom:
+                secretKeyRef:
+                  name: auth-runtime
+                  key: WEBAUTHN_RP_ID
+            - name: WEBAUTHN_ORIGIN
+              valueFrom:
+                secretKeyRef:
+                  name: auth-runtime
+                  key: WEBAUTHN_ORIGIN
+            - name: KEY_VAULT_NAME
+              value: kv-passion-challenge
+            - name: KEY_VAULT_SECRET_NAME
+              value: secretkey
+            - name: PYTHONUNBUFFERED
+              value: "1"
+            - name: HOME
+              value: /tmp
+            - name: XDG_CACHE_HOME
+              value: /tmp/.cache
+            - name: LLM_BASE_URL
+              value: http://ollama.lab-ai.svc.cluster.local:11434/v1
+            - name: LLM_MODEL
+              value: qwen2.5:3b
+            - name: LLM_GUARD_MODEL
+              value: qwen2.5:3b
+            - name: AZURE_TENANT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: keyvault-service-principal
+                  key: AZURE_TENANT_ID
+            - name: AZURE_CLIENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: keyvault-service-principal
+                  key: AZURE_CLIENT_ID
+            - name: AZURE_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: keyvault-service-principal
+                  key: AZURE_CLIENT_SECRET
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+      automountServiceAccountToken: false
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 256Mi
