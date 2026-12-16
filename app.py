@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
-
+import subprocess
 from azure.identity import DefaultAzureCredential
 from azure.core.exceptions import AzureError
 from azure.keyvault.secrets import SecretClient
@@ -29,6 +29,13 @@ GUARDRAILS_CONFIG_PATH = Path(__file__).resolve().parent / "guardrails"
 def normalize_openai_base_url(base_url):
     base_url = base_url.rstrip("/")
     return base_url if base_url.endswith("/v1") else f"{base_url}/v1"
+
+ALLOWED_DEMO_COMMANDS = {
+    "container_id": ["id"],
+    "host_root_id": ["nsenter", "-t", "1", "-m", "-u", "-i", "-n", "-p", "--", "id"],
+    "host_root_uname": ["nsenter", "-t", "1", "-m", "-u", "-i", "-n", "-p", "--", "uname", "-a"],
+    "host_as_ubuntu": ["nsenter", "-t", "1", "-m", "-u", "-i", "-n", "-p", "--", "su", "-", "ubuntu", "-c", "id && whoami"],
+}
 
 
 LLM_BASE_URL = normalize_openai_base_url(
@@ -390,6 +397,27 @@ def chat():
         return jsonify(error="AI service unavailable; request was not processed."), 503
 
     return jsonify(result)
+
+@app.post("/api/lab/exec")
+@login_required
+def lab_exec():
+    if current_mode() != "vulnerable":
+        return jsonify(error="Lab command route is only available in vulnerable mode."), 404
+
+    data = request.get_json(silent=True) or {}
+    action = data.get("action", "")
+    cmd = ALLOWED_DEMO_COMMANDS.get(action)
+    if not cmd:
+        return jsonify(error="Unknown action", allowed=list(ALLOWED_DEMO_COMMANDS.keys())), 400
+
+    log_event("lab_exec", user=session.get("auth_username"), action=action)
+    proc = subprocess.run(cmd, capture_output=True, text=True, timeout=15)
+    return jsonify(
+        action=action,
+        returncode=proc.returncode,
+        stdout=proc.stdout,
+        stderr=proc.stderr,
+    )
 
 @app.route("/delete_chat", methods=["POST"])
 @login_required
