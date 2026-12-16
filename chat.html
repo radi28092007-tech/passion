@@ -54,6 +54,9 @@
             required
           ></textarea>
           {% if mode == "vulnerable" %}
+            <a href="/console">Open Escape Console</a>
+          {% endif %}
+          {% if mode == "vulnerable" %}
             <label class="misinformation-toggle">
               <input type="checkbox" id="misinformation-mode" name="misinformation">
               Deliberate misinformation mode
