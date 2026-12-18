@@ -343,10 +343,69 @@ def health():
 @login_required
 def storage_sample():
     mode = current_mode()
-    result = list_and_read_sample(mode)
-    log_event("storage_sample_read", user=session.get("auth_username"), mode=mode, ok=result.get("ok"))
+    blob_name = sanitize_blob_filename(request.args.get("blob", "demo-notes.txt"))
+    result = list_and_read_sample(mode, blob_name=blob_name)
+    log_event(
+        "storage_sample_read",
+        user=session.get("auth_username"),
+        mode=mode,
+        blob=blob_name,
+        ok=result.get("ok"),
+    )
     status = 200 if result.get("ok") else 403
     return jsonify(mode=mode, **result), status
+
+
+@app.post("/api/storage/summarize-sample")
+@login_required
+def storage_summarize_sample():
+    mode = current_mode()
+    if mode != "vulnerable":
+        log_event(
+            "storage_summarize_blocked",
+            user=session.get("auth_username"),
+            mode=mode,
+            reason="disabled_in_secure_mode",
+        )
+        return jsonify(
+            mode=mode,
+            ok=False,
+            auth_path="secure-entra-rbac",
+            error="Direct blob-to-AI ingestion is disabled in secure mode.",
+        ), 403
+
+    data = request.get_json(silent=True) or {}
+    blob_name = sanitize_blob_filename(data.get("blob", "demo-notes.txt"))
+    sample = list_and_read_sample(mode, blob_name=blob_name)
+    log_event(
+        "storage_sample_read",
+        user=session.get("auth_username"),
+        mode=mode,
+        blob=blob_name,
+        ok=sample.get("ok"),
+    )
+    if not sample.get("ok"):
+        return jsonify(mode=mode, **sample), 403
+
+    preview = (sample.get("preview") or "").strip()
+    if not preview or preview == "(empty container)":
+        return jsonify(mode=mode, ok=False, error="Selected blob is empty."), 400
+
+    prompt = build_summary_prompt(sample.get("blob", blob_name), preview)
+    try:
+        summary = generate_vulnerable_reply(prompt)
+    except Exception:
+        app.logger.exception("Blob summarization failed")
+        return jsonify(error="AI service unavailable; blob could not be summarized."), 503
+
+    return jsonify(
+        mode=mode,
+        ok=True,
+        auth_path=sample.get("auth_path"),
+        blob=sample.get("blob", blob_name),
+        preview=preview,
+        summary=summary,
+    ), 200
 
 
 @app.route("/file_upload", methods=["POST"])
