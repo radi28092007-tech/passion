@@ -34,6 +34,12 @@
         <span class="badge badge-{{ mode }}">{{ mode|capitalize }} version</span>
       </section>
 
+      <div id="storage-status">
+        Storage mode: {{ mode }} —
+        <button type="button" id="check-storage-button" class="secondary-button">Check Storage</button>
+        <span id="storage-result" aria-live="polite"></span>
+      </div>
+
       <p id="mode-status" class="status" aria-live="polite"></p>
       <button type="button" id="delete-chat-button" class="secondary-button">Clear Chat</button>
       <section class="chat" aria-label="AI chat demonstration">
@@ -75,6 +81,23 @@
         </ul>
       </aside>
     </main>
+    <script>
+    (function () {
+      const btn = document.getElementById("check-storage-button");
+      const out = document.getElementById("storage-result");
+      if (!btn || !out) return;
+      btn.addEventListener("click", async () => {
+        out.textContent = "Checking...";
+        try {
+          const res = await fetch("/api/storage/sample");
+          const data = await res.json();
+          out.textContent = `HTTP ${res.status} (${data.auth_path}): ${data.ok ? data.blob : data.error}`;
+        } catch (err) {
+          out.textContent = `Request failed: ${err}`;
+        }
+      });
+    })();
+    </script>
     <script src="{{ url_for('static', filename='app.js') }}"></script>
   </body>
 </html>
