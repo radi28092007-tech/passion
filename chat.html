@@ -6,6 +6,42 @@
     <meta name="csrf-token" content="{{ csrf_token }}">
     <title>{{ mode|capitalize }} AI Lab</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+      .storage-panel {
+        margin: 1rem 0;
+        padding: 0.85rem;
+        border: 1px solid #334155;
+        border-radius: 8px;
+      }
+      .storage-header {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+      }
+      .storage-card {
+        margin-top: 0.75rem;
+      }
+      .storage-meta {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        flex-wrap: wrap;
+        margin-bottom: 0.5rem;
+      }
+      .storage-preview,
+      .storage-summary {
+        margin: 0.45rem 0 0;
+        padding: 0.75rem;
+        background: #0f172a;
+        color: #e2e8f0;
+        border-radius: 6px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 220px;
+        overflow: auto;
+      }
+    </style>
   </head>
   <body data-mode="{{ mode }}">
     <main class="lab">
@@ -21,24 +57,41 @@
           </form>
         </div>
       </header>
-        <div class="file_upload">
-          <form id="file-upload-form" action="{{ url_for('file_upload') }}" method="post" enctype="multipart/form-data">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <label for="file">Upload a text file to summarize:</label>
-            <input type="file" id="file" name="file" accept=".txt,text/plain" required>
-            <button type="submit">Upload &amp; Summarize</button>
-          </form>
-        </div>
+
+      <div class="file_upload">
+        <form id="file-upload-form" action="{{ url_for('file_upload') }}" method="post" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label for="file">Upload a text file to summarize:</label>
+          <input type="file" id="file" name="file" accept=".txt,text/plain" required>
+          <button type="submit">Upload &amp; Summarize</button>
+        </form>
+      </div>
 
       <section class="mode-label" aria-label="Security mode">
         <span class="badge badge-{{ mode }}">{{ mode|capitalize }} version</span>
       </section>
 
-      <div id="storage-status">
-        Storage mode: {{ mode }} —
-        <button type="button" id="check-storage-button" class="secondary-button">Check Storage</button>
-        <span id="storage-result" aria-live="polite"></span>
-      </div>
+      <section id="storage-panel" class="storage-panel" aria-live="polite">
+        <div class="storage-header">
+          <span>Storage mode: <strong>{{ mode }}</strong></span>
+          <button type="button" id="check-storage-button" class="secondary-button">Check Storage</button>
+          {% if mode == "vulnerable" %}
+            <select id="storage-blob-select" aria-label="Blob file to read">
+              <option value="demo-notes.txt">demo-notes.txt</option>
+            </select>
+            <button type="button" id="summarize-blob-button" class="secondary-button">Read &amp; Summarize Blob</button>
+          {% endif %}
+        </div>
+        <div id="storage-card" class="storage-card" hidden>
+          <div class="storage-meta">
+            <span id="storage-http-badge" class="badge"></span>
+            <code id="storage-auth-path"></code>
+            <span id="storage-blobs"></span>
+          </div>
+          <pre id="storage-preview" class="storage-preview"></pre>
+          <pre id="storage-summary" class="storage-summary" hidden></pre>
+        </div>
+      </section>
 
       <p id="mode-status" class="status" aria-live="polite"></p>
       <button type="button" id="delete-chat-button" class="secondary-button">Clear Chat</button>
@@ -81,22 +134,101 @@
         </ul>
       </aside>
     </main>
+
     <script>
-    (function () {
-      const btn = document.getElementById("check-storage-button");
-      const out = document.getElementById("storage-result");
-      if (!btn || !out) return;
-      btn.addEventListener("click", async () => {
-        out.textContent = "Checking...";
-        try {
-          const res = await fetch("/api/storage/sample");
-          const data = await res.json();
-          out.textContent = `HTTP ${res.status} (${data.auth_path}): ${data.ok ? data.blob : data.error}`;
-        } catch (err) {
-          out.textContent = `Request failed: ${err}`;
+      (function () {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content || "";
+        const checkBtn = document.getElementById("check-storage-button");
+        const summarizeBtn = document.getElementById("summarize-blob-button");
+        const blobSelect = document.getElementById("storage-blob-select");
+        const card = document.getElementById("storage-card");
+        const badge = document.getElementById("storage-http-badge");
+        const authPath = document.getElementById("storage-auth-path");
+        const blobsEl = document.getElementById("storage-blobs");
+        const previewEl = document.getElementById("storage-preview");
+        const summaryEl = document.getElementById("storage-summary");
+
+        function syncBlobDropdown(blobs, selected) {
+          if (!blobSelect || !Array.isArray(blobs) || blobs.length === 0) return;
+          const current = selected || blobSelect.value;
+          blobSelect.innerHTML = "";
+          blobs.forEach((name) => {
+            const opt = document.createElement("option");
+            opt.value = name;
+            opt.textContent = name;
+            if (name === current) opt.selected = true;
+            blobSelect.appendChild(opt);
+          });
         }
-      });
-    })();
+
+        function renderCard(status, data, summaryText) {
+          card.hidden = false;
+          const ok = status >= 200 && status < 300 && data.ok;
+          badge.textContent = `HTTP ${status} ${ok ? "EXPOSED" : "DENIED"}`;
+          badge.className = `badge ${ok ? "badge-vulnerable" : "badge-secure"}`;
+          authPath.textContent = data.auth_path || "unknown";
+          blobsEl.textContent = Array.isArray(data.blobs)
+            ? `Blobs: ${data.blobs.join(", ") || "none"}`
+            : data.blob
+              ? `Blob: ${data.blob}`
+              : "";
+          previewEl.textContent = ok
+            ? `[${data.blob || "blob"}]\n${data.preview || ""}`
+            : `Blocked / Error:\n${data.error || "Access denied"}`;
+
+          if (summaryText) {
+            summaryEl.hidden = false;
+            summaryEl.textContent = `AI Summary of ${data.blob || "blob"}:\n${summaryText}`;
+          } else {
+            summaryEl.hidden = true;
+            summaryEl.textContent = "";
+          }
+        }
+
+        if (checkBtn) {
+          checkBtn.addEventListener("click", async () => {
+            card.hidden = false;
+            badge.textContent = "PROBING";
+            badge.className = "badge";
+            previewEl.textContent = "Querying storage endpoint...";
+            summaryEl.hidden = true;
+            try {
+              const selectedBlob = blobSelect ? encodeURIComponent(blobSelect.value) : "demo-notes.txt";
+              const res = await fetch(`/api/storage/sample?blob=${selectedBlob}`);
+              const data = await res.json();
+              syncBlobDropdown(data.blobs, data.blob);
+              renderCard(res.status, data, null);
+            } catch (err) {
+              renderCard(0, { auth_path: "client-error", error: String(err) }, null);
+            }
+          });
+        }
+
+        if (summarizeBtn) {
+          summarizeBtn.addEventListener("click", async () => {
+            card.hidden = false;
+            badge.textContent = "READING";
+            badge.className = "badge";
+            previewEl.textContent = "Reading blob and sending to AI...";
+            summaryEl.hidden = true;
+            try {
+              const blobName = blobSelect ? blobSelect.value : "demo-notes.txt";
+              const res = await fetch("/api/storage/summarize-sample", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-CSRF-Token": csrfToken,
+                },
+                body: JSON.stringify({ blob: blobName }),
+              });
+              const data = await res.json();
+              renderCard(res.status, data, data.summary || "");
+            } catch (err) {
+              renderCard(0, { auth_path: "client-error", error: String(err) }, null);
+            }
+          });
+        }
+      })();
     </script>
     <script src="{{ url_for('static', filename='app.js') }}"></script>
   </body>
